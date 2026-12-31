@@ -1,4 +1,4 @@
-import { Component, useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Stars, Sparkles } from '@react-three/drei';
 import { AudioLines, ChevronDown, Compass, Orbit } from 'lucide-react';
@@ -9,22 +9,6 @@ const REALMS = [
   { id: 'aegyra', name: 'AEGYRA', title: 'Realm of connection', description: 'Accessibility, inclusion and communication.', colour: '#55e3c1', angle: Math.PI / 2 },
   { id: 'vydran', name: 'VYDRAN', title: 'Realm of creation', description: 'Ideas, invention and things yet to exist.', colour: '#6abaff', angle: Math.PI },
 ];
-
-class SceneErrorBoundary extends Component {
-  constructor(props) { super(props); this.state = { failed: false }; }
-  static getDerivedStateFromError() { return { failed: true }; }
-  render() { return this.state.failed ? this.props.fallback : this.props.children; }
-}
-
-function StaticCore() {
-  return <div className="static-scene" aria-hidden="true">
-    <div className="static-orbit static-orbit-one" />
-    <div className="static-orbit static-orbit-two" />
-    <div className="static-core"><span className="static-core-inner" /><span className="static-core-glow" /></div>
-    <span className="static-realm static-realm-one" /><span className="static-realm static-realm-two" />
-    <span className="static-realm static-realm-three" /><span className="static-realm static-realm-four" />
-  </div>;
-}
 
 function NeuralCore() {
   const group = useRef();
@@ -209,11 +193,9 @@ export default function App() {
         onPointerUp={finishSwipe}
         onPointerCancel={() => { drag.current = null; }}
       >
-        <SceneErrorBoundary fallback={<StaticCore />}>
-          <Canvas dpr={1} camera={{ position: [0, 0.25, 7.6], fov: 43 }} gl={{ antialias: false, alpha: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: false }} fallback={<StaticCore />}>
-            <SpaceScene rotation={rotation} reducedMotion={reducedMotion} />
-          </Canvas>
-        </SceneErrorBoundary>
+        <Canvas dpr={[1, 1.5]} camera={{ position: [0, 0.25, 7.6], fov: 43 }} gl={{ antialias: false, alpha: false, powerPreference: 'low-power' }}>
+          <SpaceScene rotation={rotation} reducedMotion={reducedMotion} />
+        </Canvas>
         <div className="core-caption"><span className="caption-line" /> CENTRAL INTELLIGENCE <span className="caption-line" /></div>
         <div className="swipe-hint"><Orbit size={14} /> SWIPE TO EXPLORE</div>
       </section>
