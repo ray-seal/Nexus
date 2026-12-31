@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Stars, Sparkles } from '@react-three/drei';
-import * as THREE from 'three';
 import { AudioLines, ChevronDown, Compass, Orbit } from 'lucide-react';
 
 const REALMS = [
@@ -15,29 +14,8 @@ function NeuralCore() {
   const group = useRef();
   const shell = useRef();
   const inner = useRef();
-  const outer = useRef();
   const light = useRef();
   const pulse = useRef(0);
-
-  const filaments = useMemo(() => {
-    const paths = [];
-    for (let i = 0; i < 22; i += 1) {
-      const points = [];
-      const a = i * 2.399963;
-      const b = ((i * 7) % 19) / 19 * Math.PI - Math.PI / 2;
-      const c = a + 1.1 + (i % 4) * 0.28;
-      const d = -b + (i % 3 - 1) * 0.42;
-      const point = (theta, phi, radius) => new THREE.Vector3(
-        radius * Math.cos(phi) * Math.cos(theta),
-        radius * Math.sin(phi),
-        radius * Math.cos(phi) * Math.sin(theta)
-      );
-      points.push(point(a, b, 0.88), point((a + c) / 2, (b + d) / 2 + 0.16, 1.02), point(c, d, 0.88));
-      const curve = new THREE.CatmullRomCurve3(points);
-      paths.push(new THREE.TubeGeometry(curve, 18, 0.006, 5, false));
-    }
-    return paths;
-  }, []);
 
   useFrame((state, delta) => {
     pulse.current += delta;
@@ -51,16 +29,11 @@ function NeuralCore() {
       inner.current.rotation.y -= delta * 0.075;
       inner.current.rotation.x += delta * 0.025;
     }
-    if (outer.current) outer.current.rotation.y -= delta * 0.018;
     if (light.current) light.current.intensity = 2.2 + (beat - 1) * 20 + (Math.sin(pulse.current * 3.1) + 1) * 0.22;
   });
 
   return (
     <group ref={group}>
-      <mesh ref={outer}>
-        <icosahedronGeometry args={[1.31, 2]} />
-        <meshBasicMaterial color="#4c9dff" wireframe transparent opacity={0.19} />
-      </mesh>
       <mesh ref={shell}>
         <icosahedronGeometry args={[1.16, 3]} />
         <meshBasicMaterial color="#9cecff" wireframe transparent opacity={0.78} />
@@ -69,15 +42,6 @@ function NeuralCore() {
         <icosahedronGeometry args={[0.88, 2]} />
         <meshBasicMaterial color="#c3aaff" wireframe transparent opacity={0.34} />
       </mesh>
-      {filaments.map((geometry, index) => (
-        <mesh key={index} geometry={geometry}>
-          <meshBasicMaterial color={index % 3 === 0 ? '#ffffff' : '#75ddff'} transparent opacity={0.48 + (index % 4) * 0.1} />
-        </mesh>
-      ))}
-      <points>
-        <icosahedronGeometry args={[1.17, 3]} />
-        <pointsMaterial color="#d7f8ff" size={0.025} sizeAttenuation transparent opacity={0.9} />
-      </points>
       <mesh>
         <sphereGeometry args={[0.105, 24, 24]} />
         <meshBasicMaterial color="#ffffff" />
