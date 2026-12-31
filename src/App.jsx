@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Stars, Sparkles } from '@react-three/drei';
 import * as THREE from 'three';
@@ -15,8 +15,29 @@ function NeuralCore() {
   const group = useRef();
   const shell = useRef();
   const inner = useRef();
+  const outer = useRef();
   const light = useRef();
   const pulse = useRef(0);
+
+  const filaments = useMemo(() => {
+    const paths = [];
+    for (let i = 0; i < 22; i += 1) {
+      const points = [];
+      const a = i * 2.399963;
+      const b = ((i * 7) % 19) / 19 * Math.PI - Math.PI / 2;
+      const c = a + 1.1 + (i % 4) * 0.28;
+      const d = -b + (i % 3 - 1) * 0.42;
+      const point = (theta, phi, radius) => new THREE.Vector3(
+        radius * Math.cos(phi) * Math.cos(theta),
+        radius * Math.sin(phi),
+        radius * Math.cos(phi) * Math.sin(theta)
+      );
+      points.push(point(a, b, 0.88), point((a + c) / 2, (b + d) / 2 + 0.16, 1.02), point(c, d, 0.88));
+      const curve = new THREE.CatmullRomCurve3(points);
+      paths.push(new THREE.TubeGeometry(curve, 18, 0.006, 5, false));
+    }
+    return paths;
+  }, []);
 
   useFrame((state, delta) => {
     pulse.current += delta;
@@ -26,34 +47,52 @@ function NeuralCore() {
       shell.current.rotation.y += delta * 0.045;
       shell.current.rotation.z = Math.sin(state.clock.elapsedTime * 0.16) * 0.08;
     }
-    if (inner.current) inner.current.rotation.y -= delta * 0.075;
-    if (light.current) light.current.intensity = 2.2 + (beat - 1) * 17;
+    if (inner.current) {
+      inner.current.rotation.y -= delta * 0.075;
+      inner.current.rotation.x += delta * 0.025;
+    }
+    if (outer.current) outer.current.rotation.y -= delta * 0.018;
+    if (light.current) light.current.intensity = 2.2 + (beat - 1) * 20 + (Math.sin(pulse.current * 3.1) + 1) * 0.22;
   });
 
   return (
     <group ref={group}>
+      <mesh ref={outer}>
+        <icosahedronGeometry args={[1.31, 2]} />
+        <meshBasicMaterial color="#4c9dff" wireframe transparent opacity={0.19} />
+      </mesh>
       <mesh ref={shell}>
-        <icosahedronGeometry args={[1.18, 3]} />
-        <meshBasicMaterial color="#75dfff" wireframe transparent opacity={0.68} />
+        <icosahedronGeometry args={[1.16, 3]} />
+        <meshBasicMaterial color="#9cecff" wireframe transparent opacity={0.78} />
       </mesh>
       <mesh ref={inner}>
-        <icosahedronGeometry args={[0.91, 2]} />
-        <meshBasicMaterial color="#b6aaff" wireframe transparent opacity={0.25} />
+        <icosahedronGeometry args={[0.88, 2]} />
+        <meshBasicMaterial color="#c3aaff" wireframe transparent opacity={0.34} />
       </mesh>
+      {filaments.map((geometry, index) => (
+        <mesh key={index} geometry={geometry}>
+          <meshBasicMaterial color={index % 3 === 0 ? '#ffffff' : '#75ddff'} transparent opacity={0.48 + (index % 4) * 0.1} />
+        </mesh>
+      ))}
+      <points>
+        <icosahedronGeometry args={[1.17, 3]} />
+        <pointsMaterial color="#d7f8ff" size={0.025} sizeAttenuation transparent opacity={0.9} />
+      </points>
       <mesh>
-        <sphereGeometry args={[0.12, 24, 24]} />
+        <sphereGeometry args={[0.105, 24, 24]} />
         <meshBasicMaterial color="#ffffff" />
       </mesh>
       <pointLight ref={light} color="#a9eaff" intensity={2.5} distance={5} />
+      <pointLight color="#7c8cff" intensity={0.7} distance={3.2} />
       <mesh rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[1.32, 0.012, 8, 120]} />
-        <meshBasicMaterial color="#8be7ff" transparent opacity={0.8} />
+        <torusGeometry args={[1.39, 0.009, 8, 140]} />
+        <meshBasicMaterial color="#8be7ff" transparent opacity={0.68} />
       </mesh>
-      <mesh rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[1.43, 0.004, 6, 120]} />
-        <meshBasicMaterial color="#b99cff" transparent opacity={0.38} />
+      <mesh rotation={[0.8, 0.4, 0.2]}>
+        <torusGeometry args={[1.48, 0.004, 6, 140]} />
+        <meshBasicMaterial color="#b99cff" transparent opacity={0.28} />
       </mesh>
-      <Sparkles count={46} scale={2.55} size={1.5} speed={0.24} color="#9bdfff" opacity={0.75} />
+      <Sparkles count={72} scale={2.7} size={1.7} speed={0.38} color="#b8efff" opacity={0.82} />
     </group>
   );
 }
@@ -119,16 +158,24 @@ export default function App() {
   const [rotation, setRotation] = useState(0);
   const [selected, setSelected] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [online, setOnline] = useState(() => typeof navigator === 'undefined' ? true : navigator.onLine);
   const drag = useRef(null);
   const velocity = useRef(0);
   const current = REALMS[selected];
 
   useEffect(() => {
     const query = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const update = () => setReducedMotion(query.matches);
-    update();
-    query.addEventListener?.('change', update);
-    return () => query.removeEventListener?.('change', update);
+    const updateMotion = () => setReducedMotion(query.matches);
+    const updateNetwork = () => setOnline(navigator.onLine);
+    updateMotion();
+    window.addEventListener('online', updateNetwork);
+    window.addEventListener('offline', updateNetwork);
+    query.addEventListener?.('change', updateMotion);
+    return () => {
+      window.removeEventListener('online', updateNetwork);
+      window.removeEventListener('offline', updateNetwork);
+      query.removeEventListener?.('change', updateMotion);
+    };
   }, []);
 
   const finishSwipe = useCallback((event) => {
@@ -170,7 +217,9 @@ export default function App() {
       <div className="ambient ambient-two" />
       <header className="topbar">
         <div className="brand"><span className="brand-mark">N</span><div><strong>NEXUS</strong><small>THE MULTIVERSE</small></div></div>
-        <div className="clive-status"><span className="status-dot" /><AudioLines size={15} /> CLIVE ONLINE</div>
+        <div className={online ? 'clive-status' : 'clive-status offline'} role="status" aria-live="polite">
+          <span className="status-dot" /><AudioLines size={15} /> CLIVE {online ? 'ONLINE' : 'OFFLINE'}
+        </div>
       </header>
 
       <section
