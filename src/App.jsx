@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { AudioLines, ChevronDown, Compass, Orbit } from 'lucide-react';
 
 const REALMS = [
-  { id: 'krythos', name: 'KRYTHOS', title: 'Realm of play', description: 'Games, adventures and strange little worlds.', colour: '#a66bff', angle: -Math.PI / 2 },
+  { id: 'krythos', name: 'KRYTHOS', title: 'Realm of play', description: 'Games, adventures and strange little worlds.', colour: '#a66bff', angle: Math.PI / 2 },
   { id: 'soryn', name: 'SORYN', title: 'Realm of knowledge', description: 'Learning, discovery and skills.', colour: '#f2bd72', angle: 0 },
   { id: 'aegyra', name: 'AEGYRA', title: 'Realm of connection', description: 'Accessibility, inclusion and communication.', colour: '#55e3c1', angle: Math.PI / 2 },
   { id: 'vydran', name: 'VYDRAN', title: 'Realm of creation', description: 'Ideas, invention and things yet to exist.', colour: '#6abaff', angle: Math.PI },
@@ -135,9 +135,10 @@ export default function App() {
     if (!drag.current) return;
     const dx = event.clientX - drag.current.x;
     if (Math.abs(dx) > 12) {
-      const delta = dx * 0.006;
+      const direction = dx < 0 ? -1 : 1;
+      const delta = direction * (Math.PI / 2) + dx * 0.001;
       setRotation((value) => value + delta);
-      velocity.current = delta * 0.16;
+      velocity.current = dx * 0.00035;
       const next = (selected + (dx < 0 ? 1 : REALMS.length - 1)) % REALMS.length;
       setSelected(next);
     }
@@ -160,7 +161,7 @@ export default function App() {
 
   const chooseRealm = (index) => {
     setSelected(index);
-    setRotation((value) => value + (index - selected) * (Math.PI / 2));
+    setRotation((value) => value - (index - selected) * (Math.PI / 2));
   };
 
   return (
