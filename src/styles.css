@@ -14,8 +14,10 @@ button { font: inherit; }
 .brand-mark { display: grid; place-items: center; width: 35px; height: 35px; border: 1px solid #65d8ff; border-radius: 10px; color: #9beaff; font: 700 20px Orbitron, sans-serif; box-shadow: 0 0 18px #4bbfff33, inset 0 0 12px #4bbfff22; }
 .brand strong { display: block; font: 700 15px Orbitron, sans-serif; letter-spacing: .19em; }
 .brand small { display: block; margin-top: 3px; color: #7186a8; font: 8px Orbitron, sans-serif; letter-spacing: .17em; }
-.clive-status { display: flex; align-items: center; gap: 7px; padding: 8px 10px; border: 1px solid #4bc9c65c; border-radius: 7px; color: #7be6dc; background: #0a242b80; font: 9px Orbitron, sans-serif; letter-spacing: .08em; }
+.clive-status { display: flex; align-items: center; gap: 7px; padding: 8px 10px; border: 1px solid #4bc9c65c; border-radius: 7px; color: #7be6dc; background: #0a242b80; font: 9px Orbitron, sans-serif; letter-spacing: .08em; transition: color .2s, border-color .2s, background .2s; }
 .status-dot { width: 6px; height: 6px; border-radius: 50%; background: #61f2c6; box-shadow: 0 0 9px #61f2c6; }
+.clive-status.offline { color: #ff8797; border-color: #ff71845c; background: #2a101b99; }
+.clive-status.offline .status-dot { background: #ff647c; box-shadow: 0 0 9px #ff647c; }
 .universe-stage { position: relative; flex: 1 1 auto; min-height: 280px; touch-action: pan-y; cursor: grab; }
 .universe-stage:active { cursor: grabbing; }
 .universe-stage canvas { position: absolute; inset: 0; }
